@@ -11,6 +11,7 @@
   <ItemGroup>
     <Compile Remove="OrdersApi.Tests/**" />
     <Compile Remove="OrderController.cs" />
+    <Compile Remove="original/**" />
     <Content Remove="OrdersApi.Tests/**" />
     <EmbeddedResource Remove="OrdersApi.Tests/**" />
     <None Remove="OrdersApi.Tests/**" />

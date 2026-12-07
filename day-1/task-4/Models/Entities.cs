@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 
@@ -49,29 +48,5 @@ namespace LegacyShop
         public int Id { get; set; }
         public string Message { get; set; }
         public DateTime At { get; set; }
-    }
-
-    public class ShopDbContext : DbContext
-    {
-        public ShopDbContext(DbContextOptions<ShopDbContext> options) : base(options) { }
-        public DbSet<Customer> Customers { get; set; }
-        public DbSet<Product> Products { get; set; }
-        public DbSet<Order> Orders { get; set; }
-        public DbSet<OrderItem> OrderItems { get; set; }
-        public DbSet<AuditLog> AuditLogs { get; set; }
-    }
-
-    public class CreateOrderItemRequest
-    {
-        public int ProductId { get; set; }
-        public int Quantity { get; set; }
-    }
-
-    public class CreateOrderRequest
-    {
-        public int CustomerId { get; set; }
-        public string CouponCode { get; set; }
-        public string Notes { get; set; }
-        public List<CreateOrderItemRequest> Items { get; set; }
     }
 }

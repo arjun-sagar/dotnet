@@ -1,6 +1,9 @@
 using System;
 using System.Linq;
 using LegacyShop;
+using LegacyShop.Controllers;
+using LegacyShop.Repositories;
+using LegacyShop.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -11,8 +14,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<ShopDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("ShopDb")));
+builder.Services.AddProblemDetails();
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<IOrderService, OrderService>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 using (var scope = app.Services.CreateScope())
 {

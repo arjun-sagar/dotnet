@@ -1,18 +1,23 @@
 using LegacyShop;
-using Microsoft.AspNetCore.Http;
+using LegacyShop.Contracts;
+using LegacyShop.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace OrdersApi.Tests;
 
 public class CreateOrderUnitTests
 {
-    private static FakeOrderStore StoreWithCustomerAndProducts()
+    private static FakeOrderRepository RepositoryWithCustomerAndProducts()
     {
-        var store = new FakeOrderStore();
-        store.Customers[1] = new Customer { Id = 1, Name = "Test Customer", Email = "t@example.com", Tier = "GOLD", CreditLimit = 10000m };
-        store.Products[1] = new Product { Id = 1, Name = "Product One", Price = 10m, Stock = 50 };
-        store.Products[2] = new Product { Id = 2, Name = "Product Two", Price = 20m, Stock = 50 };
-        return store;
+        var repository = new FakeOrderRepository();
+        repository.Customers[1] = new Customer { Id = 1, Name = "Test Customer", Email = "t@example.com", Tier = "GOLD", CreditLimit = 10000m };
+        repository.Products[1] = new Product { Id = 1, Name = "Product One", Price = 10m, Stock = 50 };
+        repository.Products[2] = new Product { Id = 2, Name = "Product Two", Price = 20m, Stock = 50 };
+        return repository;
     }
+
+    private static OrderService CreateService(FakeOrderRepository repository) =>
+        new(repository, NullLogger<OrderService>.Instance);
 
     private static CreateOrderRequest RequestFor(int customerId, int firstProductId, int secondProductId) => new()
     {
@@ -27,11 +32,11 @@ public class CreateOrderUnitTests
     [Fact]
     public async Task CreateOrder_ProcessesEveryRequestedItem()
     {
-        var store = StoreWithCustomerAndProducts();
+        var repository = RepositoryWithCustomerAndProducts();
 
-        await OrderController.CreateOrder(RequestFor(1, 1, 2), store);
+        await CreateService(repository).CreateOrderAsync(RequestFor(1, 1, 2), CancellationToken.None);
 
-        var order = Assert.Single(store.SavedOrders);
+        var order = Assert.Single(repository.SavedOrders);
         Assert.Equal(2, order.Items.Count);
         Assert.Contains(order.Items, i => i.ProductId == 1);
     }
@@ -39,22 +44,22 @@ public class CreateOrderUnitTests
     [Fact]
     public async Task CreateOrder_WithUnknownCustomer_ReturnsControlled404()
     {
-        var store = StoreWithCustomerAndProducts();
+        var repository = RepositoryWithCustomerAndProducts();
 
-        var result = await OrderController.CreateOrder(RequestFor(999, 1, 2), store);
+        var result = await CreateService(repository).CreateOrderAsync(RequestFor(999, 1, 2), CancellationToken.None);
 
-        var status = Assert.IsAssignableFrom<IStatusCodeHttpResult>(result);
-        Assert.Equal(404, status.StatusCode);
+        Assert.False(result.IsSuccess);
+        Assert.Equal(404, result.Error.StatusCode);
     }
 
     [Fact]
     public async Task CreateOrder_WithUnknownSecondProduct_ReturnsControlled404()
     {
-        var store = StoreWithCustomerAndProducts();
+        var repository = RepositoryWithCustomerAndProducts();
 
-        var result = await OrderController.CreateOrder(RequestFor(1, 1, 999), store);
+        var result = await CreateService(repository).CreateOrderAsync(RequestFor(1, 1, 999), CancellationToken.None);
 
-        var status = Assert.IsAssignableFrom<IStatusCodeHttpResult>(result);
-        Assert.Equal(404, status.StatusCode);
+        Assert.False(result.IsSuccess);
+        Assert.Equal(404, result.Error.StatusCode);
     }
 }
