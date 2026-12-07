@@ -1,0 +1,21 @@
+# .NET build artifacts
+**/bin/
+**/obj/
+.vs/
+TestResults/
+
+# Node.js and Angular
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.user
+*.suo
+
+# macOS
+.DS_Store
