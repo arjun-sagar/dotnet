@@ -1,6 +1,7 @@
 using LegacyShop;
 using LegacyShop.Contracts;
 using LegacyShop.Services;
+using LegacyShop.Services.Coupons;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace OrdersApi.Tests;
@@ -17,7 +18,12 @@ public class CreateOrderUnitTests
     }
 
     private static OrderService CreateService(FakeOrderRepository repository) =>
-        new(repository, NullLogger<OrderService>.Instance);
+        new(repository, NullLogger<OrderService>.Instance, new ICouponStrategy[]
+        {
+            new PercentOffCouponStrategy(),
+            new MinimumSpendCouponStrategy(),
+            new FlatCouponStrategy()
+        });
 
     private static CreateOrderRequest RequestFor(int customerId, int firstProductId, int secondProductId) => new()
     {

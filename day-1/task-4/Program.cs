@@ -4,6 +4,7 @@ using LegacyShop;
 using LegacyShop.Controllers;
 using LegacyShop.Repositories;
 using LegacyShop.Services;
+using LegacyShop.Services.Coupons;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -16,6 +17,9 @@ builder.Services.AddDbContext<ShopDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("ShopDb")));
 builder.Services.AddProblemDetails();
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddSingleton<ICouponStrategy, PercentOffCouponStrategy>();
+builder.Services.AddSingleton<ICouponStrategy, MinimumSpendCouponStrategy>();
+builder.Services.AddSingleton<ICouponStrategy, FlatCouponStrategy>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 
 var app = builder.Build();

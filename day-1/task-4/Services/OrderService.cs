@@ -1,6 +1,7 @@
 using LegacyShop.Constants;
 using LegacyShop.Contracts;
 using LegacyShop.Repositories;
+using LegacyShop.Services.Coupons;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -14,11 +15,13 @@ namespace LegacyShop.Services
     {
         private readonly IOrderRepository _repository;
         private readonly ILogger<OrderService> _logger;
+        private readonly IReadOnlyDictionary<string, ICouponStrategy> _couponStrategies;
 
-        public OrderService(IOrderRepository repository, ILogger<OrderService> logger)
+        public OrderService(IOrderRepository repository, ILogger<OrderService> logger, IEnumerable<ICouponStrategy> couponStrategies)
         {
             _repository = repository;
             _logger = logger;
+            _couponStrategies = couponStrategies.ToDictionary(s => s.Code, StringComparer.Ordinal);
         }
 
         public async Task<OrderResult> CreateOrderAsync(CreateOrderRequest request, CancellationToken cancellationToken)
@@ -193,23 +196,18 @@ namespace LegacyShop.Services
         private async Task<(decimal Discount, OrderError Error)> CalculateDiscountAsync(
             string couponCode, decimal subtotal, CancellationToken cancellationToken)
         {
-            switch (couponCode)
+            if (string.IsNullOrEmpty(couponCode))
             {
-                case null:
-                case "":
-                    return (0m, null);
-                case OrderRules.PercentOffCouponCode:
-                    return (subtotal * OrderRules.PercentOffCouponRate, null);
-                case OrderRules.MinimumSpendCouponCode:
-                    return subtotal > OrderRules.MinimumSpendCouponThreshold
-                        ? (subtotal * OrderRules.MinimumSpendCouponRate, null)
-                        : (0m, new OrderError(StatusCodes.BadRequest, "Coupon not applicable", $"Coupon requires a minimum of {OrderRules.MinimumSpendCouponThreshold}."));
-                case OrderRules.FlatCouponCode:
-                    return (OrderRules.FlatCouponDiscount, null);
-                default:
-                    var stored = await _repository.StoredCouponExistsAsync(couponCode, cancellationToken);
-                    return (stored ? OrderRules.StoredCouponDiscount : 0m, null);
+                return (0m, null);
             }
+
+            if (_couponStrategies.TryGetValue(couponCode, out var strategy))
+            {
+                return await strategy.CalculateAsync(subtotal, cancellationToken);
+            }
+
+            var stored = await _repository.StoredCouponExistsAsync(couponCode, cancellationToken);
+            return (stored ? OrderRules.StoredCouponDiscount : 0m, null);
         }
 
         private static decimal CalculateShipping(decimal subtotal)
